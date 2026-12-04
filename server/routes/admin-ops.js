@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { query, queryOne, transaction } from '../lib/db.js';
 import { ok, parse, wrap, AppError } from '../lib/http.js';
@@ -261,7 +260,7 @@ router.use('/staff-attendance', makeCrud({ table: 'staff_attendance', perm: 'use
   { name: 'user_id', type: 'int', required: true, min: 1 }, { name: 'work_date', type: 'date', required: true }, { name: 'check_in', type: 'string', max: 8 }, { name: 'check_out', type: 'string', max: 8 }, { name: 'status', type: 'enum', values: ['present', 'absent', 'late', 'leave'], required: true } ] }));
 
 // ═════════ Database backups (settings.manage) ═════════
-const BACKUP_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../backups');
+const BACKUP_DIR = config.backupsDir;
 router.get('/backups', requireAuth, requirePermission('settings.manage'), wrap(async (_req, res) => {
   fs.mkdirSync(BACKUP_DIR, { recursive: true });
   ok(res, fs.readdirSync(BACKUP_DIR).filter((f) => f.endsWith('.sqlite') || f.endsWith('.sql')).sort().reverse().map((f) => ({ name: f, size: fs.statSync(path.join(BACKUP_DIR, f)).size })));

@@ -9,3 +9,19 @@
 6. Make the database directory, `uploads/` and `backups/` persistent and backed up. Only one app process should write to the SQLite file; use WAL mode (enabled by default) and keep the database on local disk, not a network share. `uploads/private` must never be exposed by the proxy directly.
 7. Schedule `VACUUM INTO` snapshots (see BACKUP_RECOVERY.md), copy them off-site, and test a restore.
 8. Review `documentation/SECURITY_AND_STATUS.md` and have the privacy/terms text reviewed against the Data Protection Act, 2012 (Act 843) before launch.
+
+## Vercel (demo / preview deployment)
+
+This repository includes a serverless adapter for Vercel:
+
+- `api/index.js` exports the Express app as a Vercel Function.
+- `vercel.json` builds Vite into `dist/` and routes `/api/*` and `/uploads/*` to the function.
+- `database/vercel-bootstrap.js` runs as part of `npm run build` to migrate and load demonstration data, which is bundled into the function together with `uploads/`.
+
+Set these Vercel project environment variables:
+
+- `JWT_SECRET` — required in practice; without it sessions use an ephemeral per-instance secret.
+- `CLIENT_URL` — optional; inferred from `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`.
+- SMTP and Paystack keys only if those features are enabled.
+
+**Persistence caveat:** Vercel Functions have a read-only filesystem except `/tmp`, so at start-up the app copies the bundled SQLite database and uploads into `/tmp/new-life-college`. Writes (registrations, applications, payments, admin edits, uploads) survive only for the life of that function instance and are lost on cold starts or redeploys. The public site and demonstration flows work, but for real production data use the persistent Node host above, or move the data layer to a managed database and object storage.

@@ -1,14 +1,23 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import multer from 'multer';
 import sharp from 'sharp';
 import { nanoid } from 'nanoid';
 import { AppError } from '../lib/http.js';
+import { config } from '../lib/config.js';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../uploads');
+const root = config.uploadsDir;
 export const PUBLIC_DIR = path.join(root, 'public'); // served openly at /uploads/public/*
 export const PRIVATE_DIR = path.join(root, 'private'); // only served through authorised routes
+
+// Serverless: copy the bundled seed uploads into the writable /tmp area on first use.
+if (root !== config.seedUploadsDir && !fs.existsSync(PUBLIC_DIR) && fs.existsSync(config.seedUploadsDir)) {
+  try {
+    fs.cpSync(config.seedUploadsDir, root, { recursive: true });
+  } catch (err) {
+    console.warn('Could not seed uploads directory:', err.message);
+  }
+}
 for (const d of [PUBLIC_DIR, PRIVATE_DIR, path.join(PUBLIC_DIR, 'thumbs')]) fs.mkdirSync(d, { recursive: true });
 
 // Allow-list by MIME type AND extension; the stored name is always randomly generated.

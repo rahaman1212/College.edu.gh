@@ -1,10 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { config } from '../lib/config.js';
 import { backupTo } from '../lib/db.js';
 
-const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../backups');
+const dir = config.backupsDir;
 
 /**
  * Create a consistent snapshot of the embedded SQLite database using `VACUUM INTO`.

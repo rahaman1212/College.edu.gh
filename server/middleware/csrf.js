@@ -19,8 +19,13 @@ export function csrfGuard(req, _res, next) {
     return next(new AppError(403, 'Request blocked by CSRF protection.'));
   }
   const origin = req.get('origin');
-  if (origin && origin !== config.clientUrl && origin !== `http://localhost:${config.port}`) {
-    return next(new AppError(403, 'Request blocked: unexpected origin.'));
+  if (origin) {
+    let originHost = null;
+    try { originHost = new URL(origin).host; } catch { /* ignore malformed Origin */ }
+    const clientOrigin = config.clientUrl.replace(/\/+$/, '');
+    const sameOrigin = originHost && originHost === req.get('host');
+    const allowed = origin === clientOrigin || origin === `http://localhost:${config.port}` || sameOrigin;
+    if (!allowed) return next(new AppError(403, 'Request blocked: unexpected origin.'));
   }
   next();
 }

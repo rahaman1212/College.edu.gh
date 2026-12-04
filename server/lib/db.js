@@ -7,6 +7,13 @@ import { config } from './config.js';
 
 fs.mkdirSync(path.dirname(config.dbFile), { recursive: true });
 
+// Serverless runtimes ship the database read-only in the function bundle. Seed a writable
+// copy in /tmp once per instance so reads and writes both work.
+if (config.dbFile !== config.seedDbFile && !fs.existsSync(config.dbFile) && fs.existsSync(config.seedDbFile)) {
+  fs.copyFileSync(config.seedDbFile, config.dbFile);
+  for (const suffix of ['-wal', '-shm']) fs.rmSync(`${config.dbFile}${suffix}`, { force: true });
+}
+
 const db = new DatabaseSync(config.dbFile);
 db.exec('PRAGMA journal_mode = WAL');
 db.exec('PRAGMA foreign_keys = ON');
